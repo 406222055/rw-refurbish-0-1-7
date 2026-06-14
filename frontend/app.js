@@ -1,6 +1,7 @@
 const state = {
   dashboard: null,
   statusFilter: 'all',
+  searchKeyword: '',
   pendingSubmit: null
 };
 
@@ -11,6 +12,7 @@ const money = new Intl.NumberFormat('zh-CN', {
 });
 
 const els = {
+  searchInput: document.querySelector('#searchInput'),
   statusFilter: document.querySelector('#statusFilter'),
   refreshBtn: document.querySelector('#refreshBtn'),
   intakeForm: document.querySelector('#intakeForm'),
@@ -94,8 +96,15 @@ function renderStats() {
 }
 
 function renderOrders() {
+  const keyword = state.searchKeyword.trim().toLowerCase();
   const orders = state.dashboard.orders.filter(order => {
-    return state.statusFilter === 'all' || order.status === state.statusFilter;
+    if (state.statusFilter !== 'all' && order.status !== state.statusFilter) return false;
+    if (keyword) {
+      const matchOrderNo = order.orderNo.toLowerCase().includes(keyword);
+      const matchCustomer = order.customer.name.toLowerCase().includes(keyword);
+      if (!matchOrderNo && !matchCustomer) return false;
+    }
+    return true;
   });
 
   if (!orders.length) {
@@ -337,6 +346,10 @@ async function submitAction(event) {
 }
 
 els.refreshBtn.addEventListener('click', loadDashboard);
+els.searchInput.addEventListener('input', event => {
+  state.searchKeyword = event.target.value;
+  renderOrders();
+});
 els.statusFilter.addEventListener('change', event => {
   state.statusFilter = event.target.value;
   renderOrders();
